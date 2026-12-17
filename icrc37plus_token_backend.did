@@ -1,0 +1,339 @@
+type Account = record { owner : principal; subaccount : opt vec nat8 };
+type Admin = record { owner : principal; admin_type : AdminType };
+type AdminType = variant { System; Functional };
+type ApprovalArgs = record {
+  token_id : nat64;
+  memo : opt vec nat8;
+  from_subaccount : opt vec nat8;
+  created_at_time : opt nat64;
+  expires_at : opt nat64;
+  spender : Account;
+};
+type ApprovalCollectionArgs = record {
+  memo : opt vec nat8;
+  from_subaccount : opt vec nat8;
+  created_at_time : opt nat64;
+  expires_at : opt nat64;
+  spender : Account;
+};
+type ArchiveInfo = record {
+  end : nat64;
+  canister_id : principal;
+  start : nat64;
+};
+type AssetMetadata = record {
+  key : text;
+  modified_at : nat64;
+  size : nat64;
+  content_type : text;
+  description : opt text;
+  created_at : nat64;
+  uploaded_by : principal;
+};
+type BundlePrice = record { quantity : nat64; price : nat };
+type ChunkData = record { key : text; chunk_index : nat64; data : vec nat8 };
+type ChunkUploadInit = record {
+  key : opt text;
+  content_type : text;
+  description : opt text;
+  total_size : nat64;
+  chunk_size : nat64;
+};
+type ChunkUploadStatus = record {
+  key : text;
+  total_chunks : nat64;
+  chunks_received : nat64;
+  complete : bool;
+};
+type CollectionDetails = record {
+  banner_image : opt text;
+  supply_cap : opt nat64;
+  external_url : text;
+  name : text;
+  description : text;
+  collection_info : opt text;
+  mint_schedules : vec MintSchedule;
+  royalties : opt nat16;
+  royalty_recipient : opt principal;
+  image : opt text;
+  featured_image : opt text;
+  background_color : opt text;
+  symbol : text;
+  pricing_enabled : bool;
+};
+type ConsentInfo = record {
+  metadata : ConsentMessageMetadata;
+  consent_message : ConsentMessage;
+};
+type ConsentMessage = variant {
+  FieldsDisplayMessage : FieldsDisplay;
+  GenericDisplayMessage : text;
+};
+type ConsentMessageMetadata = record {
+  utc_offset_minutes : opt int16;
+  language : text;
+};
+type ConsentMessageRequest = record {
+  arg : vec nat8;
+  method : text;
+  user_preferences : ConsentMessageSpec;
+};
+type ConsentMessageSpec = record {
+  metadata : ConsentMessageMetadata;
+  device_spec : opt text;
+};
+type ErrorInfo = record { description : text };
+type FieldsDisplay = record {
+  fields : vec record { text; text };
+  intent : text;
+};
+type GetTransactionsRequest = record { start : opt nat64; length : opt nat16 };
+type GetTransactionsResponse = record {
+  total : nat64;
+  transactions : vec Transaction;
+};
+type HttpRequest = record {
+  url : text;
+  method : text;
+  body : vec nat8;
+  headers : vec record { text; text };
+  certificate_version : opt nat16;
+};
+type HttpResponse = record {
+  body : vec nat8;
+  headers : vec record { text; text };
+  streaming_strategy : opt StreamingStrategy;
+  status_code : nat16;
+};
+type Icrc21Error = variant {
+  GenericError : record { description : text; error_code : nat };
+  InsufficientPayment : ErrorInfo;
+  UnsupportedCanisterCall : ErrorInfo;
+  ConsentMessageUnavailable : ErrorInfo;
+};
+type InitializationData = record {
+  collection_details : opt CollectionDetails;
+  nft_metadata : opt vec NFTMetadataInitializationData;
+  nfts : opt vec NFTInitializationData;
+  transactions : opt vec Transaction;
+};
+type ListingEligibility = record {
+  marketplace_approved : bool;
+  owner_matches : bool;
+};
+type MintSchedule = record {
+  active : bool;
+  name : text;
+  end_time : opt nat64;
+  token_canister_id : opt principal;
+  start_time : opt nat64;
+  whitelist_only : bool;
+  token_fee : opt nat;
+  bundle_prices : vec BundlePrice;
+};
+type NFT = record {
+  token_id : nat64;
+  owner : Account;
+  metadata : NFTMetadata;
+  created_at : nat64;
+  transfer_history : vec TransferRecord;
+};
+type NFTInitializationData = record { nft : NFT; token_id : nat64 };
+type NFTMetadata = record {
+  is_layered : bool;
+  svg_id : opt nat64;
+  content_url : opt text;
+  image_url : text;
+  name : text;
+  content_type : opt text;
+  layers : opt vec text;
+  description : text;
+  properties : opt Value;
+};
+type NFTMetadataInitializationData = record {
+  token_id : nat64;
+  metadata : NFTMetadata;
+};
+type Result = variant { Ok; Err : text };
+type Result_1 = variant { Ok : nat64; Err : text };
+type Result_2 = variant { Ok : vec nat64; Err : text };
+type Result_3 = variant { Ok : ChunkUploadStatus; Err : text };
+type Result_4 = variant { Ok : text; Err : text };
+type Result_5 = variant { Ok : ConsentInfo; Err : Icrc21Error };
+type Result_6 = variant { Ok : vec AssetMetadata; Err : text };
+type Standard = record { url : text; name : text };
+type StreamingCallbackHttpResponse = record {
+  token : opt StreamingCallbackToken;
+  body : vec nat8;
+};
+type StreamingCallbackToken = record {
+  key : text;
+  sha256 : opt vec nat8;
+  index : nat64;
+  content_encoding : text;
+};
+type StreamingStrategy = variant {
+  Callback : record {
+    token : StreamingCallbackToken;
+    callback : func (StreamingCallbackToken) -> (
+        StreamingCallbackHttpResponse,
+      ) query;
+  };
+};
+type SystemInfo = record {
+  status : text;
+  memory_size : nat64;
+  canister_id : principal;
+  cycles : nat64;
+  timestamp : nat64;
+  heap_size : nat64;
+};
+type Transaction = record {
+  to : principal;
+  fee : opt nat;
+  transaction_id : nat64;
+  token_id : nat64;
+  from : principal;
+  kind : text;
+  memo : opt vec nat8;
+  operation : text;
+  timestamp : nat64;
+  amount : opt nat;
+};
+type TransferArg = record {
+  to : Account;
+  token_id : nat64;
+  memo : opt vec nat8;
+  from_subaccount : opt vec nat8;
+  created_at_time : opt nat64;
+};
+type TransferError = variant {
+  GenericError : record { message : text; error_code : nat };
+  TemporarilyUnavailable;
+  BadBurn : record { min_burn_amount : nat };
+  Duplicate : record { duplicate_of : nat64 };
+  NotFound;
+  BadFee : record { expected_fee : nat };
+  Unauthorized;
+  CreatedInFuture : record { ledger_time : nat64 };
+  TooOld;
+  InsufficientFunds : record { balance : nat };
+};
+type TransferFromArgs = record {
+  to : Account;
+  spender_subaccount : opt vec nat8;
+  token_id : nat64;
+  from : Account;
+  memo : opt vec nat8;
+  created_at_time : opt nat64;
+};
+type TransferRecord = record {
+  to : principal;
+  from : principal;
+  timestamp : nat64;
+};
+type TransferResult = variant { Ok : text; Err : TransferError };
+type UpdateCollectionDetailsArgs = record {
+  banner_image : opt text;
+  supply_cap : opt nat64;
+  external_url : opt text;
+  name : opt text;
+  description : opt text;
+  collection_info : opt text;
+  mint_schedules : opt vec MintSchedule;
+  royalties : opt nat16;
+  royalty_recipient : opt principal;
+  image : opt text;
+  featured_image : opt text;
+  background_color : opt text;
+  symbol : opt text;
+  pricing_enabled : opt bool;
+};
+type UpdateMintScheduleArgs = record {
+  active : opt bool;
+  name : text;
+  end_time : opt nat64;
+  token_canister_id : opt principal;
+  start_time : opt nat64;
+  whitelist_only : opt bool;
+  token_fee : opt nat;
+  bundle_prices : vec BundlePrice;
+};
+type UploadArgs = record {
+  key : opt text;
+  data : vec nat8;
+  content_type : text;
+  description : opt text;
+};
+type Value = variant { Int : int64; Nat : nat; Blob : vec nat8; Text : text };
+service : (opt InitializationData) -> {
+  add_admin : (principal, AdminType) -> (Result);
+  add_to_whitelist : (vec principal) -> (Result);
+  admin_assign_token_owner : (nat64, Account) -> (Result);
+  admin_refund_payment : (principal, principal, nat, opt nat, opt vec nat8) -> (
+      Result_1,
+    );
+  admin_transfer_icp_to_royalty_recipient : (nat, opt nat, opt vec nat8) -> (
+      Result_1,
+    );
+  airdrop_nfts : (vec principal) -> (Result_2);
+  batch_set_nft_metadata : (vec record { nat64; NFTMetadata }) -> (Result);
+  chunk_upload : (ChunkData) -> (Result_3);
+  chunk_upload_init : (ChunkUploadInit) -> (Result_4);
+  chunk_upload_status : (text) -> (Result_3) query;
+  delete_asset : (text) -> (Result);
+  get_admins : () -> (vec Admin) query;
+  get_all_holders_and_nfts : () -> (vec record { principal; vec nat64 }) query;
+  get_asset_info : (text) -> (opt AssetMetadata) query;
+  get_available_bundles : (principal) -> (
+      vec record { MintSchedule; vec BundlePrice },
+    ) query;
+  get_mint_schedules : () -> (vec MintSchedule) query;
+  get_system_info : () -> (SystemInfo) query;
+  get_transaction_history : (nat64) -> (vec TransferRecord) query;
+  http_request : (HttpRequest) -> (HttpResponse) query;
+  http_request_streaming_callback : (StreamingCallbackToken) -> (
+      StreamingCallbackHttpResponse,
+    ) query;
+  icrc21_canister_call_consent_message : (ConsentMessageRequest) -> (Result_5);
+  icrc37_approve_collection : (ApprovalCollectionArgs) -> (opt TransferResult);
+  icrc37_approve_tokens : (vec ApprovalArgs) -> (vec opt TransferResult);
+  icrc37_is_approved : (Account, Account, nat64) -> (bool) query;
+  icrc37_listing_eligibility : (Account, Account, nat64) -> (
+      ListingEligibility,
+    ) query;
+  icrc37_transfer_from : (vec TransferFromArgs) -> (vec opt TransferResult);
+  icrc3_get_archives : () -> (vec ArchiveInfo) query;
+  icrc3_get_transaction : (nat64) -> (opt Transaction) query;
+  icrc3_get_transactions : (GetTransactionsRequest) -> (
+      GetTransactionsResponse,
+    ) query;
+  icrc7_balance_of : (vec Account) -> (vec nat64) query;
+  icrc7_collection_metadata : () -> (vec record { text; Value }) query;
+  icrc7_description : () -> (opt text) query;
+  icrc7_name : () -> (text) query;
+  icrc7_owner_of : (vec nat64) -> (vec opt Account) query;
+  icrc7_supported_standards : () -> (vec Standard) query;
+  icrc7_symbol : () -> (text) query;
+  icrc7_token_metadata : (vec nat64) -> (
+      vec opt vec record { text; Value },
+    ) query;
+  icrc7_tokens : (opt nat64, opt nat64) -> (vec nat64) query;
+  icrc7_tokens_of : (Account, opt nat64, opt nat64) -> (vec nat64) query;
+  icrc7_total_supply : () -> (nat64) query;
+  icrc7_transfer : (vec TransferArg) -> (vec opt TransferResult);
+  is_admin_type : (principal, AdminType) -> (bool) query;
+  is_minting_active : () -> (bool, bool, nat64) query;
+  is_whitelisted : (principal) -> (bool) query;
+  list_assets : () -> (Result_6) query;
+  manage_archives : (vec ArchiveInfo, bool) -> (Result);
+  mint : (opt text) -> (Result_1);
+  mint_bundle : (nat64, opt text) -> (Result_2);
+  remove_admin : (principal) -> (Result);
+  remove_from_whitelist : (vec principal) -> (Result);
+  remove_mint_schedule : (text) -> (Result);
+  update_collection_details : (UpdateCollectionDetailsArgs) -> (Result);
+  update_mint_schedule : (UpdateMintScheduleArgs) -> (Result);
+  upload : (UploadArgs) -> (Result_4);
+  whoami : () -> (principal) query;
+}

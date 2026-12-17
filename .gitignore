@@ -1,0 +1,10 @@
+target/
+.dfx/
+.env
+.env.*
+*.pem
+*.key
+*.wasm
+*.wasm.gz
+canister_ids.json
+.DS_Store

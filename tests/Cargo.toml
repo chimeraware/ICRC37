@@ -1,0 +1,11 @@
+[package]
+name = "contract-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+pocket-ic = "=16.1.0"
+candid = { version = "0.10", features = ["value"] }
+candid_parser = "0.4.4"
+serde = {version = "1", features = ["derive"]}

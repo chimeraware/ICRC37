@@ -1,0 +1,22 @@
+[package]
+name = "icrc37plus_token_backend"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+candid = "0.8.4"
+ic-cdk = "0.7.4"
+ic-cdk-macros = "0.6.10"
+serde = { version = "1.0", features = ["derive"] }
+num-traits = "0.2"
+base64 = "0.13.0"
+
+[[example]]
+name = "mock_ledger"
+path = "tests/fixtures/mock_ledger.rs"
+crate-type = ["cdylib"]
+test = false

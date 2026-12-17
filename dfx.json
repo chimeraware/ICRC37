@@ -1,0 +1,9 @@
+{
+  "canisters": {
+    "icrc37plus_token_backend": {
+      "type": "rust",
+      "package": "icrc37plus_token_backend",
+      "candid": "icrc37plus_token_backend.did"
+    }
+  }
+}
