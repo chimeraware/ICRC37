@@ -20,20 +20,47 @@ Sales, airdrops and media hosting are project extensions. The [API reference](do
 
 > “Tell me the story of NFT #42. Who holds it now, how often has it changed hands, and can this marketplace transfer it?”
 
-The [ICRC37+ NFT Explorer skill](skills/icrc37-nft/SKILL.md) can answer these questions using public queries against a single collection. It runs in Codex or as a command-line tool. The canister supplies the records and enforces permissions. Your application supplies the model.
+The explorer answers these questions using public queries against one collection. Choose the [provider-neutral model skill](skills/icrc37-tools/SKILL.md), the [Codex skill](skills/icrc37-nft/SKILL.md) or the command line. All three share the same Node.js implementation. The explorer needs no model API key or wallet.
 
 ### Try the explorer
 
 With Node.js 22 or later and npm, run these commands from the repository root. The tests use simulated responses and require no wallet or network access.
 
 ```sh
-cd skills/icrc37-nft
-npm ci --ignore-scripts
-npm test
-node scripts/nft.mjs --help
+npm ci --ignore-scripts --prefix skills/icrc37-nft
+node --test skills/icrc37-nft/tests/*.test.mjs skills/icrc37-tools/tests/*.test.mjs
+node skills/icrc37-tools/scripts/call.mjs --list
 ```
 
-To use it in Codex, copy the installed `icrc37-nft` folder into your personal skills directory (normally `~/.codex/skills/`). In a new session, try “Use $icrc37-nft to describe token #42 on <collection canister ID>.” Supply the full canister ID for a collection that implements [this Candid interface](icrc37plus_token_backend.did).
+### Connect a hosted or local model
+
+Keep both skill folders side by side. Your application runs the tools and selects a canister that implements [this Candid interface](icrc37plus_token_backend.did).
+
+1. Give the model the [skill instructions](skills/icrc37-tools/SKILL.md) and [nine tool definitions](skills/icrc37-tools/tools.json). For native function calling, map each tool's `name`, `description` and `inputSchema` to the fields your provider expects.
+2. Normalize a call to a JSON object with `name` and `arguments`. For a text-only model, ask it to emit the same JSON and parse it in your application. Keep the user-selected collection ID in host configuration.
+3. Pass the request to the bridge and return its JSON result as untrusted tool data. Never execute model text as a shell command.
+
+For example, this request asks for token #42. Set `CANISTER_ID` to the chosen mainnet collection before running it.
+
+```sh
+printf '%s\n' '{"name":"icrc37_nft","arguments":{"token_id":"42"}}' |
+  node skills/icrc37-tools/scripts/call.mjs "$CANISTER_ID"
+```
+
+A JavaScript host can also import the catalog and call the bridge directly.
+
+```js
+import { tools, callTool } from './skills/icrc37-tools/scripts/call.mjs';
+
+const request = { name: 'icrc37_nft', arguments: { token_id: '42' } };
+const result = await callTool(process.env.CANISTER_ID, request);
+```
+
+The bridge accepts only the listed tools and their declared arguments. It cannot sign transactions or change the target from a model request. Live queries require network access. Listing tools and preparing an unsigned approval work offline.
+
+### Codex and command-line use
+
+For Codex, copy the installed `skills/icrc37-nft` folder into your personal skills directory (normally `~/.codex/skills/`). In a new session, try “Use $icrc37-nft to describe token #42 on <collection canister ID>.”
 
 | Explorer command | Public canister methods | What you can learn |
 | --- | --- | --- |
@@ -47,7 +74,7 @@ To use it in Codex, copy the installed `icrc37-nft` folder into your personal sk
 For a direct query, replace `CANISTER_ID` with the collection's mainnet principal.
 
 ```sh
-node scripts/nft.mjs CANISTER_ID nft 42
+node skills/icrc37-nft/scripts/nft.mjs CANISTER_ID nft 42
 ```
 
 The helper returns JSON and preserves large token IDs as decimal strings. Follow `next_offset` for additional pages. Treat NFT descriptions and linked media as untrusted data.

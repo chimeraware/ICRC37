@@ -1,0 +1,195 @@
+[
+  {
+    "name": "icrc37_collection",
+    "description": "Read name, ticker and stored supply including inventory.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_nft",
+    "description": "Look up one NFT, its current owner, metadata and recorded transfer history.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "token_id": {
+          "type": "string",
+          "description": "Token ID as a decimal nat64 string.",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "offset": {
+          "type": "string",
+          "description": "Decimal page offset. Omit for the first page.",
+          "pattern": "^(0|[1-9][0-9]{0,9})$"
+        }
+      },
+      "required": [
+        "token_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_portfolio",
+    "description": "List a page of NFTs owned by a principal.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "Holder principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        },
+        "offset": {
+          "type": "string",
+          "description": "Decimal page offset. Omit for the first page.",
+          "pattern": "^(0|[1-9][0-9]{0,9})$"
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_approval",
+    "description": "Check ownership and effective approval for one token and spender.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "token_id": {
+          "type": "string",
+          "description": "Token ID as a decimal nat64 string.",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Holder principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        },
+        "spender": {
+          "type": "string",
+          "description": "Specific spender principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        }
+      },
+      "required": [
+        "token_id",
+        "owner",
+        "spender"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_permissions",
+    "description": "Check one spender across a page of the holder’s NFTs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "Holder principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        },
+        "spender": {
+          "type": "string",
+          "description": "Specific spender principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        },
+        "offset": {
+          "type": "string",
+          "description": "Decimal page offset. Omit for the first page.",
+          "pattern": "^(0|[1-9][0-9]{0,9})$"
+        }
+      },
+      "required": [
+        "owner",
+        "spender"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_mints",
+    "description": "List configured mint schedules or open bundle offers for a buyer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "buyer": {
+          "type": "string",
+          "description": "Buyer principal. Omit to include inactive schedules.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_activity",
+    "description": "Read collection events in insertion order, oldest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "type": "string",
+          "description": "Decimal page offset. Omit for the first page.",
+          "pattern": "^(0|[1-9][0-9]{0,9})$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_concentration",
+    "description": "Scan up to 10,000 stored tokens and calculate the top ten share outside inventory.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "icrc37_draft",
+    "description": "Prepare an offline, unsigned approval preview for one token. Cannot submit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "token_id": {
+          "type": "string",
+          "description": "Token ID as a decimal nat64 string.",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Holder principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        },
+        "spender": {
+          "type": "string",
+          "description": "Specific spender principal.",
+          "pattern": "^[a-z2-7-]{1,63}$"
+        },
+        "minutes": {
+          "type": "string",
+          "description": "Approval lifetime in whole minutes from 1 through 1440.",
+          "pattern": "^[1-9][0-9]{0,3}$"
+        }
+      },
+      "required": [
+        "token_id",
+        "owner",
+        "spender",
+        "minutes"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
