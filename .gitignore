@@ -8,3 +8,4 @@ target/
 *.wasm.gz
 canister_ids.json
 .DS_Store
+node_modules/

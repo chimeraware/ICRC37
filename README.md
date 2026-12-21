@@ -11,41 +11,58 @@ Our goal is a community reference implementation of [ICRC-7](https://github.com/
 - **Collection tools** to load inventory, manage metadata, assign tokens and run airdrops.
 - **Mint pages** with timed sales, whitelists, bundle prices and payments through a configured ICRC-2 ledger.
 - **Wallet and marketplace integrations** with owner queries, direct transfers, token approvals and collection approvals.
-- **[AI assistants for NFT holders](#ai-assistants-and-icrc-37)** that check marketplace approvals and draft requests for wallet review.
+- **[AI tools](#ai-tool-calling)** that trace NFT ownership, compare mint options and check delegated permissions.
 - **On-chain galleries** with stored media, chunked uploads and layered SVG rendering.
 
 Sales, airdrops and media hosting are project extensions. The [API reference](docs/API.md) describes each method and who can call it.
 
-## AI assistants and ICRC-37
+## AI tool calling
 
-The canister exposes public queries that an external assistant can call without a wallet signature. Your application supplies the model, connects it to these queries and handles wallet interaction. This repository does not include an AI agent or wallet integration.
+> “Tell me the story of NFT #42. Who holds it now, how often has it changed hands, and can this marketplace transfer it?”
 
-Generate the client from [this project's Candid interface](icrc37plus_token_backend.did). Here, `icrc37_is_approved` takes an owner account, a spender account and one `nat64` token ID, returning a single boolean. The [ICRC-37 specification](https://github.com/dfinity/ICRC/blob/main/ICRCs/ICRC-37/ICRC-37.md#icrc37_is_approved) defines a batch query with a different signature.
+The [ICRC37+ NFT Explorer skill](skills/icrc37-nft/SKILL.md) can answer these questions using public queries against a single collection. It runs in Codex or as a command-line tool. The canister supplies the records and enforces permissions. Your application supplies the model.
 
-| Holder question | Public queries | What the assistant can explain |
+### Try the explorer
+
+With Node.js 22 or later and npm, run these commands from the repository root. The tests use simulated responses and require no wallet or network access.
+
+```sh
+cd skills/icrc37-nft
+npm ci --ignore-scripts
+npm test
+node scripts/nft.mjs --help
+```
+
+To use it in Codex, copy the installed `icrc37-nft` folder into your personal skills directory (normally `~/.codex/skills/`). In a new session, try “Use $icrc37-nft to describe token #42 on <collection canister ID>.” Supply the full canister ID for a collection that implements [this Candid interface](icrc37plus_token_backend.did).
+
+| Explorer command | Public canister methods | What you can learn |
 | --- | --- | --- |
-| “Which NFTs do I own here?” | `icrc7_tokens_of`, `icrc7_token_metadata` | Page through the holder's token IDs and summarize their names and descriptions. |
-| “Is this marketplace approved for #42?” | `icrc37_is_approved` | Check whether the supplied owner currently owns the token and the spender has a live token or collection approval. |
-| “Which listing check failed for #42?” | `icrc37_listing_eligibility` | This project extension returns separate flags for ownership and effective marketplace approval. |
+| `nft 42` | `icrc7_token_metadata`, `icrc7_owner_of`, `get_transaction_history` | Read the name, description, current owner and recorded transfers. A transfer alone does not establish a sale. |
+| `portfolio OWNER` | `icrc7_tokens_of`, `icrc7_token_metadata` | Page through a principal's holdings and inspect names and descriptions. |
+| `concentration` | `icrc7_tokens`, `icrc7_owner_of` | Measure the ten largest principals' share of holdings outside canister inventory. The scan covers collections of up to 10,000 stored NFTs. |
+| `approval 42 OWNER SPENDER` | `icrc37_listing_eligibility` | Distinguish an owner mismatch from a missing approval for one known spender. |
+| `permissions OWNER SPENDER` | `icrc37_is_approved` | Check one spender across a page of the owner's tokens. |
+| `mints BUYER` | `get_available_bundles` | Compare open bundles for a principal by payment token, quantity and price. An offer does not reserve inventory. |
 
-For example, if `icrc37_listing_eligibility(holder, marketplace, 42)` returns `owner_matches = true` and `marketplace_approved = false`, the assistant can say “The supplied principal owns #42. This marketplace currently has no permission to transfer it.” If ownership fails, both flags are false. Even two positive flags cannot guarantee a listing or a successful transfer.
+For a direct query, replace `CANISTER_ID` with the collection's mainnet principal.
 
-### Suggested wallet flow
+```sh
+node scripts/nft.mjs CANISTER_ID nft 42
+```
 
-1. **Draft a narrow approval.** For a single listing, prepare `icrc37_approve_tokens` for #42 with a short expiry. The wallet should decode the actual call and display the collection canister, token ID, spender principal and expiry. The current consent message describes the method only. Omitting the expiry sets no time limit. A short token approval cannot narrow an existing `icrc37_approve_collection` grant covering current and future holdings.
-2. **Explain what the signature allows.** The approved spender can call `icrc37_transfer_from` without another holder signature. The approval does not enforce a sale price, recipient or payment. Keep the assistant read-only, give the wallet sole control of signing and treat NFT metadata as untrusted content.
-3. **Check the outcome.** Inspect each item in the update response. After a transfer, `icrc7_owner_of` reports the current owner. That snapshot alone cannot prove a particular sale. Verify payment separately with the payment ledger.
+The helper returns JSON and preserves large token IDs as decimal strings. Follow `next_offset` for additional pages. Treat NFT descriptions and linked media as untrusted data.
 
-**Limits.** Approval checks require a known spender. They cannot list every approved spender or tell which grant is active. This implementation has no dedicated revocation endpoint and treats subaccounts under one principal as sharing authority. See [approval behavior and permissions](docs/API.md#transfers-approvals-and-consent).
+### What an agent can do with permission
 
-### AI integration TODO
+**The explorer cannot sign or submit transactions.** Its offline `draft TOKEN OWNER SPENDER MINUTES` command prepares a single-token approval for review. It does not check current ownership or existing grants. A separate wallet or authorized application is required for these actions.
 
-Proposed work, in priority order. The first two items can ship without a canister upgrade.
+- **Holders** can review and sign a direct transfer with `icrc7_transfer` or a mint with `mint` or `mint_bundle`.
+- **Delegated agents** can act under their own principal. A holder can approve one token for two hours with `icrc37_approve_tokens` and an explicit `expires_at`. While authorized, the agent can call `icrc37_transfer_from` without another holder signature or access to the holder's private key.
+- **Collection operators** can use an application to prepare artwork uploads, metadata and airdrops. The canister checks the caller's [role for each operation](docs/API.md).
 
-- [ ] **Read-only starter client.** Generate TypeScript bindings from Candid. Provide runnable tools for listing holdings and checking a known marketplace, with JSON schemas for inputs and results. Handle offset pagination and preserve `nat64` IDs as decimal strings in JSON.
-- [ ] **Wallet preview and tests.** Build unsigned approval requests with an explicit expiry. Show the exact arguments before signing. Test owner mismatches, overlapping grants, expiry and partial batch failures. Verify that instructions in NFT metadata cannot trigger a wallet action.
-- [ ] **Approval management.** Implement and test the standard token and collection approval listing and revocation methods. Let holders inspect scope and expiry, revoke a grant and check whether another grant still gives access.
-- [ ] **Interoperability.** Plan a compatible migration to standard account, pagination and batch semantics. Decode call arguments in consent messages and test against an independently generated standards client.
+**Delegation is transfer authority.** An approval does not enforce a sale price, recipient or payment. A token expiry cannot override a broader `icrc37_approve_collection` grant. Keep signing keys outside the model and have the wallet display the actual call arguments before approval.
+
+This implementation checks one token and spender at a time, groups authority by principal and has no dedicated approval listing or revocation methods. See [approval behavior](docs/API.md#transfers-approvals-and-consent) and [compatibility](#compatibility) before integrating.
 
 ## Getting started
 

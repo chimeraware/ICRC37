@@ -1,0 +1,4 @@
+interface:
+  display_name: "ICRC37+ NFT Explorer"
+  short_description: "Inspect NFTs, holdings, approvals and mint options"
+  default_prompt: "Use $icrc37-nft to check an NFT’s owner, transfer history and marketplace approval."
