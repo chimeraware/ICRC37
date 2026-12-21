@@ -11,9 +11,30 @@ Our goal is a community reference implementation of [ICRC-7](https://github.com/
 - **Collection tools** to load inventory, manage metadata, assign tokens and run airdrops.
 - **Mint pages** with timed sales, whitelists, bundle prices and payments through a configured ICRC-2 ledger.
 - **Wallet and marketplace integrations** with owner queries, direct transfers, token approvals and collection approvals.
+- **[AI assistants for NFT holders](#ai-assistants-and-icrc-37)** that explain which NFTs a marketplace can transfer and prepare approvals for wallet review.
 - **On-chain galleries** with stored media, chunked uploads and layered SVG rendering.
 
 Sales, airdrops and media hosting are project extensions. The [API reference](docs/API.md) describes each method and who can call it.
+
+## AI assistants and ICRC-37
+
+An external assistant can use the [Candid interface](icrc37plus_token_backend.did) to answer questions about a collection without a wallet signature. Your application supplies the AI model. The canister provides the data and enforces transfer permissions.
+
+| Holder question | Public queries | What the assistant can explain |
+| --- | --- | --- |
+| “Which NFTs do I own here?” | `icrc7_tokens_of`, `icrc7_token_metadata` | Page through the holder's token IDs and summarize their names and descriptions. |
+| “Can this marketplace move token #42?” | `icrc37_is_approved` | Check whether the named spender has a live token or collection approval for the current owner. |
+| “Why can't I list #42?” | `icrc37_listing_eligibility` | This project extension checks ownership and marketplace approval separately. |
+
+For example, if `icrc37_listing_eligibility(holder, marketplace, 42)` returns `owner_matches = true` and `marketplace_approved = false`, the assistant can say “You own #42. This marketplace currently has no permission to transfer it.” If both checks pass, the marketplace may still have its own listing requirements.
+
+### From a question to a signed action
+
+1. **Draft a narrow approval.** For a single listing, prepare `icrc37_approve_tokens` for #42 with a short expiry. Show the collection canister, token ID, verified spender principal and expiry in the wallet before the holder signs. `icrc37_approve_collection` covers current and future holdings in this collection. Omitting the expiry grants indefinite access.
+2. **Explain what the signature allows.** The approved spender can call `icrc37_transfer_from` without another holder signature. The approval does not enforce a sale price, recipient or payment. Keep the assistant read-only, give the wallet sole control of signing and treat NFT metadata as untrusted content.
+3. **Verify the outcome.** Check each update result. After a transfer, query `icrc7_owner_of` to confirm the resulting owner. Verify payment separately with the payment ledger.
+
+**Limits.** Approval checks require a known spender. They cannot list every approved spender or tell which grant is active. This implementation has no dedicated revocation endpoint and treats subaccounts under one principal as sharing authority. See [approval behavior and permissions](docs/API.md#transfers-approvals-and-consent).
 
 ## Getting started
 
