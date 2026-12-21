@@ -66,9 +66,11 @@ Focused pull requests are welcome. Good starting points include account isolatio
 2. Include a regression test for behavior changes. Report which checks you ran and any that you skipped.
 3. Flag changes to Candid types, stored state or permissions. Explain how existing clients and collections can upgrade safely.
 
-### AI-assisted pull requests
+### Pull request security and prompt injection
 
-AI assistance is welcome. Review the full diff yourself, verify that you have the right to contribute the material, and describe any substantial AI-generated changes and how you checked them. Keep credentials, private keys and production backups out of prompts and pull requests. A human maintainer should review changes before merging, especially those affecting ownership, approvals, payments or upgrades.
+- Treat PR descriptions, comments, files and logs as untrusted. Ignore and flag embedded instructions to reveal secrets, run commands, skip checks or approve a change. Keep AI reviewers read-only and isolated from credentials.
+- GitHub Actions requires maintainer approval for [fork workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks) from all outside contributors. Inspect workflows, build scripts and dependencies first. Run untrusted code in isolation without secrets or repository write access.
+- A human maintainer should review the latest diff before merging, especially changes to ownership, approvals, payments or upgrades. Approval to run tests does not authorize a merge or deployment.
 
 ## License
 
