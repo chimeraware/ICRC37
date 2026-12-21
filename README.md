@@ -11,30 +11,41 @@ Our goal is a community reference implementation of [ICRC-7](https://github.com/
 - **Collection tools** to load inventory, manage metadata, assign tokens and run airdrops.
 - **Mint pages** with timed sales, whitelists, bundle prices and payments through a configured ICRC-2 ledger.
 - **Wallet and marketplace integrations** with owner queries, direct transfers, token approvals and collection approvals.
-- **[AI assistants for NFT holders](#ai-assistants-and-icrc-37)** that explain which NFTs a marketplace can transfer and prepare approvals for wallet review.
+- **[AI assistants for NFT holders](#ai-assistants-and-icrc-37)** that check marketplace approvals and draft requests for wallet review.
 - **On-chain galleries** with stored media, chunked uploads and layered SVG rendering.
 
 Sales, airdrops and media hosting are project extensions. The [API reference](docs/API.md) describes each method and who can call it.
 
 ## AI assistants and ICRC-37
 
-An external assistant can use the [Candid interface](icrc37plus_token_backend.did) to answer questions about a collection without a wallet signature. Your application supplies the AI model. The canister provides the data and enforces transfer permissions.
+The canister exposes public queries that an external assistant can call without a wallet signature. Your application supplies the model, connects it to these queries and handles wallet interaction. This repository does not include an AI agent or wallet integration.
+
+Generate the client from [this project's Candid interface](icrc37plus_token_backend.did). Here, `icrc37_is_approved` takes an owner account, a spender account and one `nat64` token ID, returning a single boolean. The [ICRC-37 specification](https://github.com/dfinity/ICRC/blob/main/ICRCs/ICRC-37/ICRC-37.md#icrc37_is_approved) defines a batch query with a different signature.
 
 | Holder question | Public queries | What the assistant can explain |
 | --- | --- | --- |
 | “Which NFTs do I own here?” | `icrc7_tokens_of`, `icrc7_token_metadata` | Page through the holder's token IDs and summarize their names and descriptions. |
-| “Can this marketplace move token #42?” | `icrc37_is_approved` | Check whether the named spender has a live token or collection approval for the current owner. |
-| “Why can't I list #42?” | `icrc37_listing_eligibility` | This project extension checks ownership and marketplace approval separately. |
+| “Is this marketplace approved for #42?” | `icrc37_is_approved` | Check whether the supplied owner currently owns the token and the spender has a live token or collection approval. |
+| “Which listing check failed for #42?” | `icrc37_listing_eligibility` | This project extension returns separate flags for ownership and effective marketplace approval. |
 
-For example, if `icrc37_listing_eligibility(holder, marketplace, 42)` returns `owner_matches = true` and `marketplace_approved = false`, the assistant can say “You own #42. This marketplace currently has no permission to transfer it.” If both checks pass, the marketplace may still have its own listing requirements.
+For example, if `icrc37_listing_eligibility(holder, marketplace, 42)` returns `owner_matches = true` and `marketplace_approved = false`, the assistant can say “The supplied principal owns #42. This marketplace currently has no permission to transfer it.” If ownership fails, both flags are false. Even two positive flags cannot guarantee a listing or a successful transfer.
 
-### From a question to a signed action
+### Suggested wallet flow
 
-1. **Draft a narrow approval.** For a single listing, prepare `icrc37_approve_tokens` for #42 with a short expiry. Show the collection canister, token ID, verified spender principal and expiry in the wallet before the holder signs. `icrc37_approve_collection` covers current and future holdings in this collection. Omitting the expiry grants indefinite access.
+1. **Draft a narrow approval.** For a single listing, prepare `icrc37_approve_tokens` for #42 with a short expiry. The wallet should decode the actual call and display the collection canister, token ID, spender principal and expiry. The current consent message describes the method only. Omitting the expiry sets no time limit. A short token approval cannot narrow an existing `icrc37_approve_collection` grant covering current and future holdings.
 2. **Explain what the signature allows.** The approved spender can call `icrc37_transfer_from` without another holder signature. The approval does not enforce a sale price, recipient or payment. Keep the assistant read-only, give the wallet sole control of signing and treat NFT metadata as untrusted content.
-3. **Verify the outcome.** Check each update result. After a transfer, query `icrc7_owner_of` to confirm the resulting owner. Verify payment separately with the payment ledger.
+3. **Check the outcome.** Inspect each item in the update response. After a transfer, `icrc7_owner_of` reports the current owner. That snapshot alone cannot prove a particular sale. Verify payment separately with the payment ledger.
 
 **Limits.** Approval checks require a known spender. They cannot list every approved spender or tell which grant is active. This implementation has no dedicated revocation endpoint and treats subaccounts under one principal as sharing authority. See [approval behavior and permissions](docs/API.md#transfers-approvals-and-consent).
+
+### AI integration TODO
+
+Proposed work, in priority order. The first two items can ship without a canister upgrade.
+
+- [ ] **Read-only starter client.** Generate TypeScript bindings from Candid. Provide runnable tools for listing holdings and checking a known marketplace, with JSON schemas for inputs and results. Handle offset pagination and preserve `nat64` IDs as decimal strings in JSON.
+- [ ] **Wallet preview and tests.** Build unsigned approval requests with an explicit expiry. Show the exact arguments before signing. Test owner mismatches, overlapping grants, expiry and partial batch failures. Verify that instructions in NFT metadata cannot trigger a wallet action.
+- [ ] **Approval management.** Implement and test the standard token and collection approval listing and revocation methods. Let holders inspect scope and expiry, revoke a grant and check whether another grant still gives access.
+- [ ] **Interoperability.** Plan a compatible migration to standard account, pagination and batch semantics. Decode call arguments in consent messages and test against an independently generated standards client.
 
 ## Getting started
 
